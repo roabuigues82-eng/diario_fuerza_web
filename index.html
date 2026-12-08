@@ -27,8 +27,10 @@ h3{font-size:22px;margin-bottom:6px}
 nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
 .logo{font-family:"Barlow Condensed";font-weight:700;font-size:24px;text-transform:uppercase;letter-spacing:.5px;text-decoration:none;color:var(--text)}
 .logo span{color:var(--acc)}
+.logo{display:inline-flex;align-items:center;font-size:32px}
+.logo img{width:76px;height:76px;margin:-10px 4px -10px -10px;flex:none}
 .logo,.btn.sm{white-space:nowrap}
-@media(max-width:420px){.logo{font-size:20px}.btn.sm{padding:8px 11px;font-size:14px}}
+@media(max-width:420px){.logo{font-size:24px}.logo img{width:58px;height:58px;margin:-8px 2px -8px -8px}.btn.sm{padding:8px 11px;font-size:14px}}
 .btn{display:inline-block;background:var(--acc);color:var(--ink);font-weight:600;font-size:17px;padding:14px 22px;border-radius:12px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
 .btn:hover{filter:brightness(1.05)}
 .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
@@ -100,14 +102,14 @@ footer{padding:40px 0 60px;border-top:1px solid #1b1f21;font-size:14px;color:var
 <body>
 <div class="wrap">
   <nav>
-    <a class="logo" href="#"><img src="icon.svg" alt="" width="30" height="30" style="vertical-align:-7px;margin-right:8px;border-radius:7px"><span>Ro</span>Balance</a>
+    <a class="logo" href="#"><img src="icon.svg" alt=""><span>Ro</span>Balance</a>
     <a class="btn sm" href="#apuntate">Probar gratis</a>
   </nav>
 
   <!-- HERO -->
   <div class="hero">
     <div>
-      <div class="tag">💪 App de fuerza en español · para mujeres y hombres</div>
+      <div class="tag">💪 App de fuerza</div>
       <h1>Tu rutina, tu comida y tu progreso, <span class="acc">hechos para ti</span></h1>
       <p class="lead">Responde 5 preguntas y la app te prepara la rutina, las calorías y la proteína que necesitas para <b>ganar músculo, tonificar o perder grasa</b>. Después te dice cada día qué toca y si vas por buen camino.</p>
       <div class="cta-row">
@@ -207,13 +209,10 @@ footer{padding:40px 0 60px;border-top:1px solid #1b1f21;font-size:14px;color:var
 <section id="apuntate">
   <div class="wrap two">
     <div>
-      <h2>Busco las primeras <span class="acc">20 personas</span> para probarla</h2>
+      <h2>Busco las primeras <span class="acc">30 personas</span> para probarla</h2>
       <p class="muted">La app ya funciona y la uso cada día. Ahora quiero saber si te sirve a ti, tengas el objetivo que tengas. Si te apuntas:</p>
       <ul class="check">
         <li>La pruebas <b>gratis</b> durante un mes</li>
-        <li>Cuando salga la versión final, tendrás <b>precio especial de fundador/a para siempre</b></li>
-        <li>Me cuentas qué te sobra y qué te falta</li>
-        <li>Tu opinión decide cómo será la versión final</li>
       </ul>
       <p class="small" style="margin-top:20px">Son 2 minutos. Al terminar se crea tu cuenta y entras directamente en la app. No te enviaré publicidad, solo alguna pregunta sobre cómo te va.</p>
     </div>
@@ -345,7 +344,7 @@ form.addEventListener("submit", async e => {
   const encuesta = {}; for(const [k,v] of datos.entries()) if(!["_gotcha","nombre","email","consentimiento"].includes(k)) encuesta[k]=v;
 
   btn.disabled = true; btn.textContent = "Creando tu cuenta…";
-  let sesion = false;
+  let sesion = false, espera = false;
   if(sb){
     const r = await sb.auth.signUp({ email, password, options:{ data:{ nombre, encuesta, origen:"landing" } } }).catch(err=>({error:err}));
     if(r.error){
@@ -355,14 +354,19 @@ form.addEventListener("submit", async e => {
       btn.disabled = false; btn.textContent = "Crear mi cuenta y probarla"; return;
     }
     sesion = !!(r.data && r.data.session);
+    if(sesion){
+      const pf = await sb.from("perfiles").select("acceso").eq("user_id", r.data.session.user.id).maybeSingle().catch(()=>({}));
+      if(pf && pf.data && pf.data.acceso === false) espera = true;
+    }
   }
   // Copia de las respuestas en tu hoja de Google (sin contraseña)
   if(/^https:\/\/script\.google\.com\//.test(SCRIPT_URL)){
-    datos.append("cuenta", sb ? "Sí" : "No");
+    datos.append("cuenta", !sb ? "No" : espera ? "Lista de espera" : "Sí");
     try{ await fetch(SCRIPT_URL, { method:"POST", mode:"no-cors", body:new URLSearchParams(datos) }); }catch(err){}
   }
   form.reset(); btn.textContent = "¡Hecho!";
   if(!sb) show(`¡Gracias, ${nombre}! 💪 Te escribiré en los próximos días con el enlace para probar la app.`, true);
+  else if(espera) show(`¡Gracias, ${nombre}! Las plazas de la prueba están completas y te he apuntado a la lista de espera. Te escribiré a ${email} en cuanto tengas acceso.`, true);
   else if(sesion) irApp(`¡Cuenta creada, ${nombre}! 💪 Ya puedes empezar.`);
   else irApp(`¡Cuenta creada, ${nombre}! Revisa tu email para confirmarla y después entra en la app.`);
 });
