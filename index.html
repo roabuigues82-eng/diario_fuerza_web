@@ -215,7 +215,7 @@ footer{padding:40px 0 60px;border-top:1px solid #1b1f21;font-size:14px;color:var
         <li>Me cuentas qué te sobra y qué te falta</li>
         <li>Tu opinión decide cómo será la versión final</li>
       </ul>
-      <p class="small" style="margin-top:20px">Son 2 minutos. No te enviaré publicidad: solo el enlace para probarla y alguna pregunta sobre cómo te va.</p>
+      <p class="small" style="margin-top:20px">Son 2 minutos. Al terminar se crea tu cuenta y entras directamente en la app. No te enviaré publicidad, solo alguna pregunta sobre cómo te va.</p>
     </div>
 
     <div class="card">
@@ -225,6 +225,7 @@ footer{padding:40px 0 60px;border-top:1px solid #1b1f21;font-size:14px;color:var
           <label>Nombre<input type="text" name="nombre" required autocomplete="given-name"></label>
           <label>Email<input type="email" name="email" required autocomplete="email"></label>
         </div>
+        <label>Contraseña para entrar en la app<input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
 
         <fieldset><legend>Edad</legend><div class="opts">
           <label class="opt"><input type="radio" name="edad" value="18-24"><span>18–24</span></label>
@@ -265,9 +266,9 @@ footer{padding:40px 0 60px;border-top:1px solid #1b1f21;font-size:14px;color:var
         </div></fieldset>
 
         <label class="consent"><input type="checkbox" name="consentimiento" value="Sí" required>
-          <span>Acepto que se usen mis datos solo para contactarme sobre la prueba de la app, según la <a href="#privacidad">información de privacidad</a>.</span></label>
+          <span>Acepto que se cree mi cuenta de RoBalance y que se usen mis datos solo para la prueba de la app, según la <a href="#privacidad">información de privacidad</a>.</span></label>
 
-        <button class="btn" type="submit" id="enviar">Quiero probarla</button>
+        <button class="btn" type="submit" id="enviar">Crear mi cuenta y probarla</button>
         <div id="msg" role="status" aria-live="polite"></div>
       </form>
     </div>
@@ -284,7 +285,7 @@ footer{padding:40px 0 60px;border-top:1px solid #1b1f21;font-size:14px;color:var
     <details><summary>¿Qué pasa cuando acabe el mes de prueba?</summary><p class="muted">Te enviaré una encuesta corta para saber qué te ha servido y qué falta. Mientras preparo la versión final podrás seguir usando la app. Cuando salga, las personas que la hayáis probado tendréis un <b>precio especial de fundador/a para siempre</b>, y nadie te cobrará nada sin que tú lo decidas.</p></details>
     <details><summary>¿Necesito saber de nutrición o de gimnasio?</summary><p class="muted">No. La rutina explica cada ejercicio y la comida se apunta con medidas de casa: un plato, un vaso, una rebanada.</p></details>
     <details><summary>¿Funciona en Android?</summary><p class="muted">Sí, se usa desde el navegador y se puede instalar en la pantalla de inicio. La conexión con Salud por ahora es solo para iPhone.</p></details>
-    <details><summary>¿Dónde se guardan mis datos de la app?</summary><p class="muted">En la versión de prueba, tus entrenos, comidas y medidas se guardan solo en tu móvil. Nadie más los ve.</p></details>
+    <details><summary>¿Dónde se guardan mis datos de la app?</summary><p class="muted">En tu cuenta de RoBalance, guardada en la nube (Supabase). Así no los pierdes si cambias de móvil y puedes entrar desde cualquier dispositivo con tu email y contraseña. Solo tú puedes verlos.</p></details>
     <details><summary>¿Sustituye a un entrenador o nutricionista?</summary><p class="muted">No. Es una herramienta de seguimiento con recomendaciones generales. Si tienes alguna condición de salud, consulta antes con un profesional. Por seguridad, nunca recomienda comer por debajo de un mínimo de calorías, y la opción de perder grasa no está disponible para menores de 18 años.</p></details>
   </div>
 </section>
@@ -292,13 +293,22 @@ footer{padding:40px 0 60px;border-top:1px solid #1b1f21;font-size:14px;color:var
 <footer>
   <div class="wrap">
     <div id="privacidad" style="max-width:780px">
-      <p><b>Privacidad:</b> tus datos los trata Romina Buigues solo para contactarte sobre la prueba de la app, con tu consentimiento, y se borran al terminar. Puedes pedir verlos, corregirlos o borrarlos en <a href="mailto:rb@rominabuigues.es">rb@rominabuigues.es</a>.</p>
+      <p><b>Privacidad:</b> tus datos los trata Romina Buigues solo para tu cuenta de RoBalance y para contactarte sobre la prueba, con tu consentimiento. Tu cuenta y tus datos de la app se guardan en Supabase. Puedes pedir verlos, corregirlos o borrarlos en <a href="mailto:rb@rominabuigues.es">rb@rominabuigues.es</a>.</p>
     </div>
     <p style="margin-top:24px">© <span id="y"></span> RoBalance · Hecho en la Comunitat Valenciana</p>
   </div>
 </footer>
 
+<script src="/diario_fuerza/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+/* Dirección de la app. La cuenta se crea con las mismas claves que la app (su archivo config.js), así no hay que copiarlas aquí. */
+const APP_URL = "/diario_fuerza/";
+const CFG = window.DF_CONFIG || {};
+const SB_URL = String(CFG.SUPABASE_URL||"").trim().replace(/\/(rest|auth)\/v1\/?$/,"").replace(/\/+$/,"");
+const SB_KEY = String(CFG.SUPABASE_ANON_KEY||"").trim().replace(/^PEGA_AQUI.*$/,"");
+const sb = (SB_URL && SB_KEY && window.supabase) ? window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true}}) : null;
+
 /* ⚠️ Pega aquí la URL de tu Apps Script (termina en /exec). Las respuestas se guardan en tu hoja de Google Drive. */
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzo8G2hAnqErB_TZ05A4DebmOwAucjJ1l1zAamJ--YnrRwhr4B1uDU7evoIOzYM8UTh/exec";
 
@@ -306,29 +316,55 @@ document.getElementById("y").textContent = new Date().getFullYear();
 const form = document.getElementById("form"), msg = document.getElementById("msg"), btn = document.getElementById("enviar");
 function show(text, ok){ msg.className = ok ? "ok" : "err"; msg.textContent = text; }
 
+function traducir(m){
+  m=String(m||"");
+  if(/already registered|already been registered/i.test(m)) return "yaexiste";
+  if(/Password should be at least|weak/i.test(m)) return "La contraseña es demasiado débil: usa al menos 8 caracteres, con letras y números.";
+  if(/rate limit/i.test(m)) return "Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.";
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m)) return "No hay conexión a internet. Revísala y vuelve a probar.";
+  return "No se ha podido crear la cuenta ("+m+"). Prueba otra vez o escribe a rb@rominabuigues.es.";
+}
+function irApp(texto){
+  msg.className="ok"; msg.innerHTML="";
+  msg.append(texto+" ");
+  const a=document.createElement("a"); a.href=APP_URL; a.className="btn"; a.textContent="Abrir RoBalance"; a.style.marginTop="12px"; a.style.display="inline-flex";
+  msg.append(document.createElement("br"), a);
+}
+
 form.addEventListener("submit", async e => {
   e.preventDefault();
-  const nombre = form.nombre.value.trim(), email = form.email.value.trim();
+  const nombre = form.nombre.value.trim(), email = form.email.value.trim(), password = form.password.value;
   if(!nombre){ show("Escribe tu nombre.", false); form.nombre.focus(); return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ show("Revisa el email: parece que no es correcto.", false); form.email.focus(); return; }
+  if(sb && password.length < 8){ show("La contraseña tiene que tener al menos 8 caracteres.", false); form.password.focus(); return; }
   if(!form.consentimiento.checked){ show("Para apuntarte tienes que aceptar la información de privacidad.", false); return; }
-  if(!/^https:\/\/script\.google\.com\//.test(SCRIPT_URL)){ show("El formulario aún no está conectado: falta poner la URL del script de Google en el código.", false); return; }
 
   const datos = new FormData(form);
-  // Juntar las casillas de objetivo en un solo campo legible
+  datos.delete("password");                       // la contraseña nunca va a la hoja de Google
   const obj = datos.getAll("objetivo"); datos.delete("objetivo"); datos.append("objetivo", obj.join(", "));
+  const encuesta = {}; for(const [k,v] of datos.entries()) if(!["_gotcha","nombre","email","consentimiento"].includes(k)) encuesta[k]=v;
 
-  btn.disabled = true; btn.textContent = "Enviando…";
-  try{
-    // Google Apps Script no permite leer la respuesta desde otra web (CORS), por eso se envía en modo "no-cors"
-    await fetch(SCRIPT_URL, { method:"POST", mode:"no-cors", body:new URLSearchParams(datos) });
-    form.reset();
-    show(`¡Gracias, ${nombre}! 💪 Te escribiré en los próximos días con el enlace para probar la app.`, true);
-    btn.textContent = "¡Hecho!";
-  }catch(err){
-    show("No se ha podido enviar. Prueba otra vez en un momento o escribe a rb@rominabuigues.es.", false);
-    btn.disabled = false; btn.textContent = "Quiero probarla";
+  btn.disabled = true; btn.textContent = "Creando tu cuenta…";
+  let sesion = false;
+  if(sb){
+    const r = await sb.auth.signUp({ email, password, options:{ data:{ nombre, encuesta, origen:"landing" } } }).catch(err=>({error:err}));
+    if(r.error){
+      const t = traducir(r.error.message);
+      if(t==="yaexiste"){ irApp("Ya tienes una cuenta con este email. Entra en la app con tu contraseña."); }
+      else show(t, false);
+      btn.disabled = false; btn.textContent = "Crear mi cuenta y probarla"; return;
+    }
+    sesion = !!(r.data && r.data.session);
   }
+  // Copia de las respuestas en tu hoja de Google (sin contraseña)
+  if(/^https:\/\/script\.google\.com\//.test(SCRIPT_URL)){
+    datos.append("cuenta", sb ? "Sí" : "No");
+    try{ await fetch(SCRIPT_URL, { method:"POST", mode:"no-cors", body:new URLSearchParams(datos) }); }catch(err){}
+  }
+  form.reset(); btn.textContent = "¡Hecho!";
+  if(!sb) show(`¡Gracias, ${nombre}! 💪 Te escribiré en los próximos días con el enlace para probar la app.`, true);
+  else if(sesion) irApp(`¡Cuenta creada, ${nombre}! 💪 Ya puedes empezar.`);
+  else irApp(`¡Cuenta creada, ${nombre}! Revisa tu email para confirmarla y después entra en la app.`);
 });
 </script>
 </body>
